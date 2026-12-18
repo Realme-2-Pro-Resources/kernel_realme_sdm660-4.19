@@ -95,11 +95,11 @@ int ksu_handle_execveat_init(struct filename *filename, struct user_arg_ptr *arg
     if (current->pid == 1)
         return -EINVAL;
 
-    if (!is_init(get_current_cred()))
+    if (!is_init(current_cred()))
         return -EINVAL;
 
     if (unlikely(!strcmp(filename->name, KSUD_PATH))) {
-        const char __user *argv_user_ptr = get_user_arg_ptr(*argv_user, 0);
+        const char __user *argv_user_ptr = ksu_get_user_arg_ptr(*argv_user, 0);
         struct ksu_sulog_pending_event *pending_sucompat = NULL;
 
         pr_info("hook_manager: escape to root for init executing ksud: %d\n", current->pid);
@@ -180,7 +180,7 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 
     pending_sucompat = ksu_sulog_capture_sucompat(filename->name, (struct user_arg_ptr*)argv_user, GFP_KERNEL);
 
-    argv_user_ptr = get_user_arg_ptr(*((struct user_arg_ptr*)argv_user), 0);
+    argv_user_ptr = ksu_get_user_arg_ptr(*((struct user_arg_ptr*)argv_user), 0);
     if (!argv_user_ptr || IS_ERR(argv_user_ptr)) {
         pr_err("!argv_user_ptr || IS_ERR(argv_user_ptr)\n");
         return -EINVAL;

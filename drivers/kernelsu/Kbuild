@@ -22,6 +22,7 @@ endif
 kernelsu-objs += policy/allowlist.o
 kernelsu-objs += policy/app_profile.o
 kernelsu-objs += policy/feature.o
+kernelsu-objs += policy/uid_policy.o
 
 kernelsu-objs += runtime/boot_event.o
 kernelsu-objs += runtime/ksud_integration.o
@@ -153,8 +154,8 @@ $(info -- KernelSU version: $(KSU_VERSION))
 ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
 else
 # If there is no separate .git repository (in-tree import), pin upstream KSU_VERSION
-$(info -- KernelSU: Using pinned KSU_VERSION=32738 (tiann/KernelSU 2a8722f45dc5))
-ccflags-y += -DKSU_VERSION=32738
+$(info -- KernelSU: Using pinned KSU_VERSION=32774 (tiann/KernelSU 6f02d3014855))
+ccflags-y += -DKSU_VERSION=32774
 endif
 
 KSU_NEW_DCACHE_FLUSH := $(shell grep -q __flush_dcache_area $(srctree)/arch/arm64/include/asm/cacheflush.h ; echo $$?)
