@@ -23,6 +23,7 @@
 #include <linux/of_gpio.h>
 #include <linux/time.h>
 #include <linux/delay.h>
+#include <linux/pm_wakeup.h>
 #include <linux/regulator/consumer.h>
 
 
@@ -72,6 +73,7 @@ unsigned int tp_debug = 0;
 unsigned int tp_register_times = 0;
 static struct touchpanel_data *g_tp = NULL;
 static DECLARE_WAIT_QUEUE_HEAD(waiter);
+static DECLARE_WAIT_QUEUE_HEAD(tp_resume_wq);
 
 
 
@@ -421,6 +423,7 @@ static void tp_gesture_handle(struct touchpanel_data *ts)
             return;
         #endif
 	if (enabled) {
+            pm_wakeup_event(ts->dev, 2000);
             input_report_key(ts->input_dev, key, 1);
             input_sync(ts->input_dev);
             input_report_key(ts->input_dev, key, 0);
@@ -1188,7 +1191,14 @@ static irqreturn_t tp_irq_thread_fn(int irq, void *dev_id)
 {
     struct touchpanel_data *ts = (struct touchpanel_data *)dev_id;
 
-
+    if (!ts->i2c_ready) {
+        pm_wakeup_event(ts->dev, 500);
+        if (!wait_event_timeout(tp_resume_wq, ts->i2c_ready,
+                                msecs_to_jiffies(500))) {
+            TPD_INFO("%s: timed out waiting for bus resume\n", __func__);
+            return IRQ_HANDLED;
+        }
+    }
 
     if(ts->sec_long_low_trigger) {
         disable_irq_nosync(ts->irq);
@@ -4779,6 +4789,7 @@ int register_common_touch_device(struct touchpanel_data *pdata)
 
     //step 22 : Other****
     ts->i2c_ready = true;
+    device_init_wakeup(ts->dev, true);
     ts->loading_fw = false;
     ts->is_suspended = 0;
     ts->suspend_state = TP_SPEEDUP_RESUME_COMPLETE;
@@ -5276,6 +5287,7 @@ void tp_i2c_resume(struct touchpanel_data *ts)
         enable_irq(ts->irq);
     }
     ts->i2c_ready = true;
+    wake_up_all(&tp_resume_wq);
     if (ts->spurious_fp_support && ts->spuri_fp_touch.fp_trigger) {
         wake_up_interruptible(&waiter);
     }
