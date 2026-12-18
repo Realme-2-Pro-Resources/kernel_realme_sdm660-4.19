@@ -5257,24 +5257,24 @@ static int fb_notifier_callback(struct notifier_block *self, unsigned long event
 void tp_i2c_suspend(struct touchpanel_data *ts)
 {
     ts->i2c_ready = false;
-    if (ts->black_gesture_support || ts->fingerprint_underscreen_support) {
-        if (ts->gesture_enable == 1 || ts->fp_enable == 1) {
-            /*enable gpio wake system through interrupt*/
-            enable_irq_wake(ts->irq);
-        }
+    if ((ts->black_gesture_support || ts->fingerprint_underscreen_support) &&
+        (ts->gesture_enable == 1 || ts->fp_enable == 1)) {
+        /*enable gpio wake system through interrupt*/
+        enable_irq_wake(ts->irq);
+    } else {
+        disable_irq(ts->irq);
     }
-    disable_irq(ts->irq);
 }
 
 void tp_i2c_resume(struct touchpanel_data *ts)
 {
-    if (ts->black_gesture_support || ts->fingerprint_underscreen_support) {
-        if (ts->gesture_enable == 1 || ts->fp_enable == 1) {
-            /*disable gpio wake system through intterrupt*/
-            disable_irq_wake(ts->irq);
-        }
+    if ((ts->black_gesture_support || ts->fingerprint_underscreen_support) &&
+        (ts->gesture_enable == 1 || ts->fp_enable == 1)) {
+        /*disable gpio wake system through interrupt*/
+        disable_irq_wake(ts->irq);
+    } else {
+        enable_irq(ts->irq);
     }
-    enable_irq(ts->irq);
     ts->i2c_ready = true;
     if (ts->spurious_fp_support && ts->spuri_fp_touch.fp_trigger) {
         wake_up_interruptible(&waiter);
